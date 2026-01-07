@@ -5,6 +5,7 @@ import express, {
 } from "express";
 import "dotenv/config";
 import signinRouter from "./routes/signin.js";
+import signupRouter from "./routes/signup.js";
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -15,6 +16,7 @@ app.use(express.urlencoded({ extended: true }));
 
 // Auth Routes
 app.use("/auth/signin", signinRouter);
+app.use("/auth/signin", signupRouter);
 
 // error handling middleware
 app.use((error: Error, req: Request, res: Response, next: NextFunction) => {
