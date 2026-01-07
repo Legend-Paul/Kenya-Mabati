@@ -4,9 +4,17 @@ import express, {
   type NextFunction,
 } from "express";
 import "dotenv/config";
+import signinRouter from "./routes/signin.js";
 
 const app = express();
 const PORT = process.env.PORT || 3000;
+
+// Middleware
+app.use(express.json());
+app.use(express.urlencoded({ extended: true }));
+
+// Auth Routes
+app.use("/auth/signin", signinRouter);
 
 // error handling middleware
 app.use((error: Error, req: Request, res: Response, next: NextFunction) => {
