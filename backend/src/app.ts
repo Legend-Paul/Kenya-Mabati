@@ -16,7 +16,7 @@ app.use(express.urlencoded({ extended: true }));
 
 // Auth Routes
 app.use("/auth/signin", signinRouter);
-app.use("/auth/signin", signupRouter);
+app.use("/auth/signup", signupRouter);
 
 // error handling middleware
 app.use((error: Error, req: Request, res: Response, next: NextFunction) => {

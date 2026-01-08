@@ -1,5 +1,5 @@
 import { Router } from "express";
 
 const signinRouter = Router();
-signinRouter.post("");
+// signinRouter.post("");
 export default signinRouter;
