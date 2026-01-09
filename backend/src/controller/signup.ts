@@ -1,10 +1,12 @@
+import dotenv from "dotenv";
+dotenv.config(); // Load environment variables FIRST
+
 import type { Request, Response } from "express";
 import { prisma } from "../lib/prisma.js";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import nodemailer from "nodemailer";
 import { body, validationResult } from "express-validator";
-import "dotenv/config";
 
 const validate = [
   body("email").trim().isEmail().withMessage("Invalid email format"),
@@ -31,7 +33,6 @@ const validate = [
     .withMessage("Passwords do not match"),
 ];
 
-// Create User Controller
 interface UserRequest extends Request {
   body: {
     email: string;
@@ -69,13 +70,31 @@ const createUserHandler = async (
       where: { email },
     });
 
-    // Check if user already exists
-    if (userExist) {
+    if (userExist?.isVerified) {
       res.status(409).json({ error: "User with this email already exists" });
       return;
     }
+    // resend confirmation if user not verified
+    if (userExist && !userExist?.isVerified) {
+      try {
+        await sendEmailVerification(userExist.email, userExist.id);
+        res.status(201).json({
+          message:
+            "User created successfully. Please check your email to verify your account.",
+          user: userExist,
+          expiresIn: "5 minutes",
+        });
+        return;
+      } catch (emailError) {
+        console.error("Failed to send verification email:", emailError);
+        res.status(201).json({
+          message:
+            "User created but failed to send verification email. Please request a new one.",
+          user: userExist,
+        });
+      }
+    }
 
-    // Create new user
     const newUser = await prisma.user.create({
       data: {
         email,
@@ -84,13 +103,78 @@ const createUserHandler = async (
         role,
         password: hashedPassword,
       },
+      select: {
+        id: true,
+        email: true,
+        name: true,
+        phone: true,
+        role: true,
+        createdAt: true,
+      },
     });
-    res
-      .status(201)
-      .json({ message: "User created successfully", user: newUser });
+
+    try {
+      await sendEmailVerification(newUser.email, newUser.id);
+      res.status(201).json({
+        message:
+          "User created successfully. Please check your email to verify your account.",
+        user: newUser,
+        expiresIn: "5 minutes",
+      });
+    } catch (emailError) {
+      console.error("Failed to send verification email:", emailError);
+      res.status(201).json({
+        message:
+          "User created but failed to send verification email. Please request a new one.",
+        user: newUser,
+      });
+    }
   } catch (error) {
     console.error("Error creating user:", error);
     res.status(500).json({ message: "Failed to create user" });
   }
 };
+
 export const createUser = [...validate, createUserHandler];
+
+const sendEmailVerification = async (
+  email: string,
+  userId: string
+): Promise<void> => {
+  if (!process.env.JWT_SECRET) {
+    throw new Error("JWT_SECRET not configured");
+  }
+
+  const token = jwt.sign({ userId }, process.env.JWT_SECRET, {
+    expiresIn: "5m",
+  });
+
+  const url = `${
+    process.env.FRONTEND_URL || "http://localhost:3000"
+  }/verify-email?token=${token}`;
+
+  await prisma.verificationToken.deleteMany({
+    where: { userId },
+  });
+  const expiresAt = new Date(Date.now() + 5 * 60 * 1000);
+
+  await prisma.verificationToken.create({
+    data: {
+      userId,
+      token,
+      expiresAt,
+    },
+  });
+
+  await transporter.sendMail({
+    from: process.env.EMAIL_USER,
+    to: email,
+    subject: "Verify your email",
+    html: `
+      <h2>Welcome!</h2>
+      <p>Click <a href="${url}">here</a> to verify your account.</p>
+      <p><strong>This link expires in 5 minutes.</strong></p>
+      <p>If you didn't create an account, please ignore this email.</p>
+    `,
+  });
+};
