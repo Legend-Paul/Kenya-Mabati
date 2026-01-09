@@ -24,7 +24,7 @@ const sendEmailVerification = async (
 
   const url = `${
     process.env.FRONTEND_URL || "http://localhost:3000"
-  }/verify-email?token=${token}`;
+  }/auth/verification-email/verify?token=${token}`;
 
   await prisma.verificationToken.deleteMany({
     where: { userId },

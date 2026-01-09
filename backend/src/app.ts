@@ -6,7 +6,7 @@ import express, {
 import "dotenv/config";
 import signinRouter from "./routes/signin.js";
 import signupRouter from "./routes/signup.js";
-import verifyEmailRoute from "./routes/verifyEmail.js";
+import verificationEmailRoute from "./routes/verificationEmail.js";
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -18,7 +18,7 @@ app.use(express.urlencoded({ extended: true }));
 // Auth Routes
 app.use("/auth/signin", signinRouter);
 app.use("/auth/signup", signupRouter);
-app.use("/auth/verify-email", verifyEmailRoute);
+app.use("/auth/verification-email", verificationEmailRoute);
 
 // error handling middleware
 app.use((error: Error, req: Request, res: Response, next: NextFunction) => {
