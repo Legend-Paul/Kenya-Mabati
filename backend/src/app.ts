@@ -7,9 +7,12 @@ import "dotenv/config";
 import signinRouter from "./routes/signin.js";
 import signupRouter from "./routes/signup.js";
 import verificationEmailRoute from "./routes/verificationEmail.js";
+import passport from "passport";
+import passportConfig from "./auth/passport.js";
 
 const app = express();
 const PORT = process.env.PORT || 3000;
+passportConfig(passport);
 
 // Middleware
 app.use(express.json());
