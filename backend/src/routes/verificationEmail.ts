@@ -1,6 +1,10 @@
 import { Router } from "express";
-import { verificationEmail } from "../controller/verificationEmail.js";
+import {
+  verifyVerificationEmail,
+  resendVerificationEmail,
+} from "../controller/verificationEmail.js";
 
 const verificationEmailRouter = Router();
-verificationEmailRouter.put("/verify", verificationEmail);
+verificationEmailRouter.put("/verify", verifyVerificationEmail);
+verificationEmailRouter.put("/resend", resendVerificationEmail);
 export default verificationEmailRouter;

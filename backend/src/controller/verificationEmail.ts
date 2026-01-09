@@ -3,6 +3,13 @@ dotenv.config();
 import type { Request, Response } from "express";
 import { prisma } from "../lib/prisma.js";
 import jwt from "jsonwebtoken";
+import { body, validationResult } from "express-validator";
+import sendEmailVerification from "../util/sendEmailVerification.js";
+
+const validate = [
+  body("userId").trim().isString().withMessage("User id must be a string"),
+  body("email").trim().isEmail().withMessage("Must be a valid email"),
+];
 
 interface verificationEmailRequest extends Request {
   query: {
@@ -11,7 +18,7 @@ interface verificationEmailRequest extends Request {
 }
 
 // Verify email endpoint
-export const verificationEmail = async (
+export const verifyVerificationEmail = async (
   req: verificationEmailRequest,
   res: Response
 ): Promise<void> => {
@@ -90,3 +97,62 @@ export const verificationEmail = async (
     res.status(500).json({ message: "Failed to verify email" });
   }
 };
+
+// resend email verification
+interface ResendRequest extends Request {
+  body: {
+    userId: string;
+    email: string;
+  };
+}
+
+export const resendVerificationEmail = [
+  ...validate,
+  async (req: ResendRequest, res: Response) => {
+    const errors = validationResult(req);
+    if (!errors.isEmpty()) {
+      res.status(400).json({ errors: errors.array() });
+      return;
+    }
+
+    const { userId, email } = req.body;
+
+    try {
+      const userExist = await prisma.user.findFirst({
+        where: {
+          AND: { id: userId, email },
+        },
+      });
+
+      if (!userExist) {
+        res.status(400).json({ error: "User not found" });
+        return;
+      }
+
+      if (userExist.isVerified) {
+        res.status(400).json({ error: "User is verified" });
+        return;
+      }
+
+      try {
+        await sendEmailVerification(email, userId);
+        res.status(201).json({
+          message: "Verification sent successifully",
+          user: userExist,
+          expiresIn: "5 minutes",
+        });
+
+        return;
+      } catch (emailError) {
+        console.error("Failed to send verification email:", emailError);
+        res.status(201).json({
+          message: "Failed to send verification",
+          user: userExist,
+        });
+      }
+    } catch (error) {
+      console.error(error);
+      res.status(500).json({ error: "Failed to resend email verification" });
+    }
+  },
+];
