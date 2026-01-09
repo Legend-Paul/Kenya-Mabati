@@ -7,6 +7,7 @@ import "dotenv/config";
 import signinRouter from "./routes/signin.js";
 import signupRouter from "./routes/signup.js";
 import verificationEmailRoute from "./routes/verificationEmail.js";
+import forgotPasswordRoute from "./routes/forgotPassword.js";
 import passport from "passport";
 import passportConfig from "./auth/passport.js";
 
@@ -22,6 +23,7 @@ app.use(express.urlencoded({ extended: true }));
 app.use("/auth/signin", signinRouter);
 app.use("/auth/signup", signupRouter);
 app.use("/auth/verification-email", verificationEmailRoute);
+app.use("/auth/forgot-password", forgotPasswordRoute);
 
 // error handling middleware
 app.use((error: Error, req: Request, res: Response, next: NextFunction) => {
